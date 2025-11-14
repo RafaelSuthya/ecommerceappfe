@@ -4,7 +4,8 @@ import Sidebar from './Sidebar';
 
 const fmt = (n) => 'Rp.' + Number(n || 0).toLocaleString('id-ID');
 
-const API_URL = 'http://127.0.0.1:8000/api';
+const API_URL = "https://deploy-ecommerceapp-be.rfqm.xyz/api";
+const STORAGE_BASE = "https://deploy-ecommerceapp-be.rfqm.xyz/storage";
 
 export default function AdminOrderDetail() {
   const location = useLocation();
