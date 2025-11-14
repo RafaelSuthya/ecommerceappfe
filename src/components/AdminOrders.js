@@ -2,7 +2,8 @@ import React, { useEffect, useMemo, useState } from 'react';
 import { useNavigate } from 'react-router-dom';
 import Sidebar from './Sidebar';
 
-const API_URL = 'http://127.0.0.1:8000/api';
+const API_URL = "https://deploy-ecommerceapp-be.rfqm.xyz/api";
+const STORAGE_BASE = "https://deploy-ecommerceapp-be.rfqm.xyz/storage";
 const fmt = (n) => 'Rp.' + Number(n || 0).toLocaleString('id-ID');
  // Tambah pemetaan label status ke Bahasa Indonesia
  const statusLabel = (name) => {
