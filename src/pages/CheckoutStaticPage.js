@@ -43,6 +43,13 @@ export default function CheckoutStaticPage() {
   const [mapEngine, setMapEngine] = useState('auto'); // auto | google | osm
   const [mapInitError, setMapInitError] = useState('');
 
+    const shippingOptionLabel = useMemo(() => {
+      if (shipping === 'jne_reguler') return 'JNE Reguler';
+      if (shipping === 'jne_next_day') return 'JNE Next Day';
+      if (shipping === 'jne_cargo') return 'JNE Cargo';
+      return '';
+    }, [shipping]);
+
   // Gunakan mapEngine agar tidak terdeteksi sebagai unused oleh linter
   useEffect(() => { Promise.resolve(mapEngine); }, [mapEngine]);
 
@@ -486,6 +493,8 @@ export default function CheckoutStaticPage() {
                 })),
                 total,
                 order_date: new Date().toISOString().slice(0,10),
+                shipping_option: shippingOptionLabel || null,
+                shipping_cost: 0,
               };
               const res = await postOrder(payload);
               let json = {};
