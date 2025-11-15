@@ -133,7 +133,20 @@ export default function UserOrderDetail() {
 
   const serverTotal = Number(orderData?.total || 0);
   const statusStr = React.useMemo(() => displayStatus(orderData || {}), [orderData]);
-  const refundDisabled = React.useMemo(() => statusStr === 'Selesai', [statusStr]);
+  const refundDisabled = React.useMemo(() => {
+    const list = Array.isArray(orderData?.return_orders) ? orderData.return_orders : (Array.isArray(orderData?.returnOrders) ? orderData.returnOrders : []);
+    let pending = false;
+    if (list && list.length > 0) {
+      const latest = [...list].sort((a,b) => {
+        const tb = new Date(b.return_date || b.created_at || 0).getTime();
+        const ta = new Date(a.return_date || a.created_at || 0).getTime();
+        return tb - ta;
+      })[0];
+      const d = String(latest?.decision || '').toLowerCase();
+      pending = !d; // mengajukan refund (belum ada keputusan)
+    }
+    return (statusStr === 'Selesai') || pending;
+  }, [orderData, statusStr]);
   const refundLabel = React.useMemo(() => {
     const list = Array.isArray(orderData?.return_orders) ? orderData.return_orders : (Array.isArray(orderData?.returnOrders) ? orderData.returnOrders : []);
     if (!list || list.length === 0) return null;
