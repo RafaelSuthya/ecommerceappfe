@@ -196,7 +196,7 @@ export default function AdminRegister() {
        `}</style> 
        
        <div className="header"> 
-         <div className="logo">Karin</div> 
+         <div className="logo">Kurin</div> 
          <div className="nav-menu">
           <a href="/admin/dashboard">Dashboard</a>
           <a href="/admin/profile">Profile</a>
