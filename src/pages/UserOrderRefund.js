@@ -1,7 +1,7 @@
 import React from 'react';
 import { useLocation, useNavigate } from 'react-router-dom';
 import Footer from '../components/Footer';
-import { API_URL } from '../api/admin';
+const API_URL = 'https://deploy-ecommerceapp-be.rfqm.xyz/api';
 
 export default function UserOrderRefund() {
   const { state } = useLocation();
