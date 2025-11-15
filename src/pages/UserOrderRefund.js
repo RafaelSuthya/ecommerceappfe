@@ -29,6 +29,11 @@ export default function UserOrderRefund() {
 
   const handlePhotoChange = (e) => {
     const file = e.target.files?.[0] || null;
+    if (file && file.size > 5 * 1024 * 1024) { // 5MB
+      setError('Ukuran foto melebihi 5MB. Pilih file lebih kecil.');
+      e.target.value = '';
+      return;
+    }
     try { if (photoURL) URL.revokeObjectURL(photoURL); } catch (err) {}
     setPhoto(file);
     setPhotoURL(file ? URL.createObjectURL(file) : null);
@@ -36,6 +41,11 @@ export default function UserOrderRefund() {
 
   const handleVideoChange = (e) => {
     const file = e.target.files?.[0] || null;
+    if (file && file.size > 50 * 1024 * 1024) { // 50MB
+      setError('Ukuran video melebihi 50MB. Pilih file lebih kecil.');
+      e.target.value = '';
+      return;
+    }
     try { if (videoURL) URL.revokeObjectURL(videoURL); } catch (err) {}
     setVideo(file);
     setVideoURL(file ? URL.createObjectURL(file) : null);
