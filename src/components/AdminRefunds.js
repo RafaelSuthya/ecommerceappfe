@@ -7,6 +7,38 @@ const STORAGE_BASE = "https://deploy-ecommerceapp-be.rfqm.xyz/storage";
 
 const fmt = (n) => "Rp." + Number(n || 0).toLocaleString("id-ID");
 
+// Util: deteksi Google Drive dan bangun URL preview
+const isGoogleDriveUrl = (url) => {
+  if (!url) return false;
+  try {
+    const u = new URL(url);
+    return u.hostname.includes('drive.google.com');
+  } catch (_) {
+    return false;
+  }
+};
+
+const extractDriveFileId = (url) => {
+  if (!url) return null;
+  try {
+    const u = new URL(url);
+    // Pola: /file/d/<id>/...
+    const m = u.pathname.match(/\/file\/d\/([a-zA-Z0-9_-]+)/);
+    if (m && m[1]) return m[1];
+    // Pola: open?id=<id> atau uc?id=<id>
+    const qId = u.searchParams.get('id');
+    if (qId) return qId;
+    return null;
+  } catch (_) {
+    return null;
+  }
+};
+
+const toDrivePreviewUrl = (url) => {
+  const id = extractDriveFileId(url);
+  return id ? `https://drive.google.com/file/d/${id}/preview` : url;
+};
+
 export default function AdminRefunds() {
   const navigate = useNavigate();
   const [list, setList] = useState([]);
@@ -333,7 +365,16 @@ export default function AdminRefunds() {
                             Foto
                           </div>
                           {isExternalPhoto ? (
-                            <a href={photoUrl} target="_blank" rel="noopener noreferrer" style={{ display:'inline-block', background:'#fff', border:'1px solid #eee', borderRadius:6, padding:'8px 12px' }}>Buka Link Bukti Foto</a>
+                            isGoogleDriveUrl(photoUrl) ? (
+                              <iframe
+                                src={toDrivePreviewUrl(photoUrl)}
+                                title="Preview Foto"
+                                style={{ width:200, height:150, border:'1px solid #eee', borderRadius:6 }}
+                                allow="autoplay"
+                              />
+                            ) : (
+                              <a href={photoUrl} target="_blank" rel="noopener noreferrer" style={{ display:'inline-block', background:'#fff', border:'1px solid #eee', borderRadius:6, padding:'8px 12px' }}>Buka Link Bukti Foto</a>
+                            )
                           ) : (
                             <img src={photoUrl} alt="Bukti" style={{ maxWidth:200, borderRadius:6, border:'1px solid #eee', cursor:'zoom-in' }} onClick={() => setViewer({ type: 'image', url: photoUrl })} />
                           )}
@@ -345,7 +386,17 @@ export default function AdminRefunds() {
                             Video
                           </div>
                           {isExternalVideo ? (
-                            <a href={videoUrl} target="_blank" rel="noopener noreferrer" style={{ display:'inline-block', background:'#fff', border:'1px solid #eee', borderRadius:6, padding:'8px 12px' }}>Buka Link Bukti Video</a>
+                            isGoogleDriveUrl(videoUrl) ? (
+                              <iframe
+                                src={toDrivePreviewUrl(videoUrl)}
+                                title="Preview Video"
+                                style={{ width:200, height:150, border:'1px solid #eee', borderRadius:6 }}
+                                allow="autoplay"
+                                allowFullScreen
+                              />
+                            ) : (
+                              <a href={videoUrl} target="_blank" rel="noopener noreferrer" style={{ display:'inline-block', background:'#fff', border:'1px solid #eee', borderRadius:6, padding:'8px 12px' }}>Buka Link Bukti Video</a>
+                            )
                           ) : (
                             <video src={videoUrl} controls style={{ maxWidth:200, borderRadius:6, border:'1px solid #eee', cursor:'zoom-in' }} onClick={() => setViewer({ type: 'video', url: videoUrl, rotate: 0 })} />
                           )}
