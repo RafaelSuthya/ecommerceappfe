@@ -205,8 +205,14 @@ export default function AdminRefunds() {
           {list.map((r) => {
             const o = r.order || {};
             const items = Array.isArray(o.items) ? o.items : [];
-            const photoUrl = r.photo_url || (r.photo_path ? `${STORAGE_BASE}/${r.photo_path}` : null);
-            const videoUrl = r.video_url || (r.video_path ? `${STORAGE_BASE}/${r.video_path}` : null);
+            // Gunakan link mentah bila sudah http(s), jika bukan maka prefix storage
+            const buildUrl = (rawPath, rawUrl) => {
+              const raw = rawUrl ?? rawPath ?? null;
+              if (!raw) return null;
+              return /^https?:\/\//i.test(String(raw)) ? raw : `${STORAGE_BASE}/${raw}`;
+            };
+            const photoUrl = buildUrl(r.photo_path, r.photo_url);
+            const videoUrl = buildUrl(r.video_path, r.video_url);
             cconst isExternalPhoto = /^https?:\/\//i.test(String(r.photo_url || r.photo_path || ''));
             const isExternalVideo = /^https?:\/\//i.test(String(r.video_url || r.video_path || ''));
             const sLabel = statusLabel(o.status?.name || o.status);
