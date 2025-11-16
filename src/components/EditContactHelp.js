@@ -1,6 +1,6 @@
 import React, { useEffect, useState } from 'react';
 import { useNavigate } from 'react-router-dom';
-import { getSettings, updateContact, uploadContactImage, API_URL } from '../api/admin';
+import { getSettings, updateContact, API_URL } from '../api/admin';
 
 const defaults = {
   image: '/kurin.png',
@@ -22,7 +22,6 @@ export default function EditContactHelp() {
   const [form, setForm] = useState(defaults);
   const [loading, setLoading] = useState(true);
   const [saving, setSaving] = useState(false);
-  const [uploading, setUploading] = useState(false);
   const [message, setMessage] = useState('');
 
   useEffect(() => {
@@ -33,9 +32,11 @@ export default function EditContactHelp() {
         const contactRaw = res?.settings?.contact || '';
         let contact = {};
         try { contact = JSON.parse(contactRaw || '{}'); } catch (_) { contact = {}; }
-        setForm(prev => ({ ...prev, ...contact }));
+        const merged = { ...defaults, ...contact, image: defaults.image };
+        setForm(merged);
       } catch (e) {
         // gunakan defaults
+        setForm(defaults);
       }
       setLoading(false);
     };
@@ -47,28 +48,13 @@ export default function EditContactHelp() {
     setForm(prev => ({ ...prev, [key]: value }));
   };
 
-  const handleFileChange = async (e) => {
-    const file = e.target.files && e.target.files[0];
-    if (!file) return;
-    setUploading(true);
-    setMessage('');
-    const res = await uploadContactImage(file);
-    setUploading(false);
-    if (res && !res.error) {
-      const path = res.path || res.url;
-      setForm(prev => ({ ...prev, image: path || prev.image }));
-      setMessage('Gambar berhasil diupload.');
-    } else {
-      setMessage(res?.error || 'Gagal upload gambar');
-    }
-  };
-
   const handleSubmit = async (e) => {
     e.preventDefault();
     setSaving(true);
     setMessage('');
-    // kirim sebagai JSON yang diserialisasi
-    const res = await updateContact(form);
+    // kirim sebagai JSON yang diserialisasi, dengan image hardcode
+    const payload = { ...form, image: defaults.image };
+    const res = await updateContact(payload);
     setSaving(false);
     if (res && !res.error) {
       setMessage('Kontak bantuan berhasil disimpan.');
@@ -110,16 +96,11 @@ export default function EditContactHelp() {
           <div>Memuat data...</div>
         ) : (
           <form className="card" onSubmit={handleSubmit}>
-            <label>Upload Hero Image</label>
-            <input type="file" accept="image/*" onChange={handleFileChange} />
-            {form.image && (
-              <div className="hint">Path: {form.image}</div>
-            )}
-            {form.image && (
-              <div className="preview">
-                <div style={{ height: 180, backgroundSize:'cover', backgroundPosition:'center', backgroundImage: `url(${toAbsolute(form.image)})` }} />
-              </div>
-            )}
+            {/* Upload gambar dihapus; gunakan gambar hardcode */}
+            <div className="hint">Gambar hero hardcode: {defaults.image}</div>
+            <div className="preview">
+              <div style={{ height: 180, backgroundSize:'cover', backgroundPosition:'center', backgroundImage: `url(${toAbsolute(defaults.image)})` }} />
+            </div>
 
             <label>Hero Title</label>
             <input value={form.hero_title} onChange={handleChange('hero_title')} />
@@ -147,7 +128,7 @@ export default function EditContactHelp() {
 
             <div className="actions">
               <button className="btn secondary" type="button" onClick={() => navigate('/admin/dashboard')}>Kembali</button>
-              <button className="btn primary" type="submit" disabled={saving || uploading}>{(saving || uploading) ? 'Menyimpan...' : 'Simpan'}</button>
+              <button className="btn primary" type="submit" disabled={saving}>{saving ? 'Menyimpan...' : 'Simpan'}</button>
             </div>
             {message && <div className="msg">{message}</div>}
           </form>
