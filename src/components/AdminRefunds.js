@@ -239,14 +239,18 @@ export default function AdminRefunds() {
             const items = Array.isArray(o.items) ? o.items : [];
             // Gunakan link mentah bila sudah http(s), jika bukan maka prefix storage
             const buildUrl = (rawPath, rawUrl) => {
-              const raw = rawUrl ?? rawPath ?? null;
+              let raw = rawUrl ?? rawPath ?? null;
               if (!raw) return null;
-              return /^https?:\/\//i.test(String(raw)) ? raw : `${STORAGE_BASE}/${raw}`;
+              const s = String(raw);
+              // Jika s memuat http(s) di mana pun, gunakan potongan http(s)
+              const idx = s.search(/https?:\/\//i);
+              if (idx >= 0) return s.slice(idx);
+              return `${STORAGE_BASE}/${s.replace(/^\//,'')}`;
             };
             const photoUrl = buildUrl(r.photo_path, r.photo_url);
             const videoUrl = buildUrl(r.video_path, r.video_url);
-            cconst isExternalPhoto = /^https?:\/\//i.test(String(r.photo_url || r.photo_path || ''));
-            const isExternalVideo = /^https?:\/\//i.test(String(r.video_url || r.video_path || ''));
+            const isExternalPhoto = /^https?:\/\//i.test(String(photoUrl || ''));
+            const isExternalVideo = /^https?:\/\//i.test(String(videoUrl || ''));
             const sLabel = statusLabel(o.status?.name || o.status);
             const total = items.reduce(
               (sum, it) =>
