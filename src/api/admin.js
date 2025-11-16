@@ -202,56 +202,6 @@ export const updateProfile = async (profile) => {
   } 
 }; 
  
-// Upload contact hero image (multipart/form-data)
-export const uploadContactImage = async (file) => {
-  try {
-    const token = localStorage.getItem('adminToken');
-    const form = new FormData();
-    form.append('hero_image', file);
-    const response = await authorizedFetch(`${API_URL}/admin/settings/contact/image`, {
-      method: 'POST',
-      headers: {
-        'Authorization': `Bearer ${token}`,
-        'Accept': 'application/json'
-      },
-      body: form
-    });
-    let data = {};
-    try { data = await response.json(); } catch (_) {}
-    if (!response.ok) {
-      return { error: data?.error || data?.message || `HTTP error! status: ${response.status}` };
-    }
-    return data; // { url, path }
-  } catch (error) {
-    return { error: error?.message || 'Network error' };
-  }
-};
-
-// Upload company profile hero image (multipart/form-data)
-export const uploadProfileImage = async (file) => {
-  try {
-    const token = localStorage.getItem('adminToken');
-    const form = new FormData();
-    form.append('hero_image', file);
-    const response = await authorizedFetch(`${API_URL}/admin/settings/profile/image`, {
-      method: 'POST',
-      headers: {
-        'Authorization': `Bearer ${token}`,
-        'Accept': 'application/json'
-      },
-      body: form
-    });
-    let data = {};
-    try { data = await response.json(); } catch (_) {}
-    if (!response.ok) {
-      return { error: data?.error || data?.message || `HTTP error! status: ${response.status}` };
-    }
-    return data; // { url, path }
-  } catch (error) {
-    return { error: error?.message || 'Network error' };
-  }
-};
- 
 // Categories functions 
 export const getCategories = async () => { 
   try { 
