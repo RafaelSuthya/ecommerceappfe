@@ -205,12 +205,10 @@ export default function AdminRefunds() {
           {list.map((r) => {
             const o = r.order || {};
             const items = Array.isArray(o.items) ? o.items : [];
-            const photoUrl = r.photo_path
-              ? `${STORAGE_BASE}/${r.photo_path}`
-              : null;
-            const videoUrl = r.video_path
-              ? `${STORAGE_BASE}/${r.video_path}`
-              : null;
+            const photoUrl = r.photo_url || (r.photo_path ? `${STORAGE_BASE}/${r.photo_path}` : null);
+            const videoUrl = r.video_url || (r.video_path ? `${STORAGE_BASE}/${r.video_path}` : null);
+            cconst isExternalPhoto = /^https?:\/\//i.test(String(r.photo_url || r.photo_path || ''));
+            const isExternalVideo = /^https?:\/\//i.test(String(r.video_url || r.video_path || ''));
             const sLabel = statusLabel(o.status?.name || o.status);
             const total = items.reduce(
               (sum, it) =>
@@ -328,19 +326,11 @@ export default function AdminRefunds() {
                           <div style={{ fontSize: 12, color: "#666" }}>
                             Foto
                           </div>
-                          <img
-                            src={photoUrl}
-                            alt="Bukti"
-                            style={{
-                              maxWidth: 200,
-                              borderRadius: 6,
-                              border: "1px solid #eee",
-                              cursor: "zoom-in",
-                            }}
-                            onClick={() =>
-                              setViewer({ type: "image", url: photoUrl })
-                            }
-                          />
+                          {isExternalPhoto ? (
+                            <a href={photoUrl} target="_blank" rel="noopener noreferrer" style={{ display:'inline-block', background:'#fff', border:'1px solid #eee', borderRadius:6, padding:'8px 12px' }}>Buka Link Bukti Foto</a>
+                          ) : (
+                            <img src={photoUrl} alt="Bukti" style={{ maxWidth:200, borderRadius:6, border:'1px solid #eee', cursor:'zoom-in' }} onClick={() => setViewer({ type: 'image', url: photoUrl })} />
+                          )}
                         </div>
                       )}
                       {videoUrl && (
@@ -348,23 +338,11 @@ export default function AdminRefunds() {
                           <div style={{ fontSize: 12, color: "#666" }}>
                             Video
                           </div>
-                          <video
-                            src={videoUrl}
-                            controls
-                            style={{
-                              maxWidth: 200,
-                              borderRadius: 6,
-                              border: "1px solid #eee",
-                              cursor: "zoom-in",
-                            }}
-                            onClick={() =>
-                              setViewer({
-                                type: "video",
-                                url: videoUrl,
-                                rotate: 0,
-                              })
-                            }
-                          />
+                          {isExternalVideo ? (
+                            <a href={videoUrl} target="_blank" rel="noopener noreferrer" style={{ display:'inline-block', background:'#fff', border:'1px solid #eee', borderRadius:6, padding:'8px 12px' }}>Buka Link Bukti Video</a>
+                          ) : (
+                            <video src={videoUrl} controls style={{ maxWidth:200, borderRadius:6, border:'1px solid #eee', cursor:'zoom-in' }} onClick={() => setViewer({ type: 'video', url: videoUrl, rotate: 0 })} />
+                          )}
                         </div>
                       )}
                     </div>
