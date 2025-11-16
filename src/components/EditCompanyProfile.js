@@ -31,6 +31,7 @@ export default function EditCompanyProfile() {
         if (cp) {
           const parsed = typeof cp === 'string' ? safeParse(cp) : cp;
           const final = { ...defaultProfile, ...parsed };
+          final.heroImageUrl = defaultProfile.heroImageUrl;
           setProfile(final);
           setValuesInput(Array.isArray(final.values) ? final.values.join(', ') : '');
         }
@@ -56,7 +57,7 @@ export default function EditCompanyProfile() {
     setSaving(true);
     setMessage('');
     const values = valuesInput.split(',').map(v => v.trim()).filter(Boolean);
-    const payload = { ...profile, values };
+    const payload = { ...profile, values, heroImageUrl: defaultProfile.heroImageUrl };
     const res = await updateProfile(payload);
     setSaving(false);
     if (res && !res.error) {
@@ -100,19 +101,14 @@ export default function EditCompanyProfile() {
           <div>Memuat data...</div>
         ) : (
           <form className="card" onSubmit={handleSubmit}>
-            <label>Upload Hero Image</label>
-            <input type="file" accept="image/*" onChange={handleFileChange} />
             {profile.heroImageUrl && (
-              <div style={{ marginTop: 8, fontSize: 12, color: '#666' }}>Path: {profile.heroImageUrl}</div>
+              <div style={{ marginTop: 8, fontSize: 12, color: '#666' }}>Banner (hardcode): {profile.heroImageUrl}</div>
             )}
             {profile.heroImageUrl && (
               <div style={{ marginTop: 8, border: '1px solid #eee', borderRadius: 8, overflow: 'hidden' }}>
                 <div style={{ height: 180, backgroundSize:'cover', backgroundPosition:'center', backgroundImage: `url(${toAbsolute(profile.heroImageUrl)})` }} />
               </div>
             )}
-
-            <label>Hero Image URL (opsional)</label>
-            <input value={profile.heroImageUrl} onChange={handleChange('heroImageUrl')} />
 
             <label>Tentang Kami (HTML)</label>
             <textarea value={profile.aboutHtml} onChange={handleChange('aboutHtml')} />
@@ -137,7 +133,7 @@ export default function EditCompanyProfile() {
 
             <div className="actions">
               <button className="btn secondary" type="button" onClick={() => navigate('/admin/dashboard')}>Kembali</button>
-              <button className="btn primary" type="submit" disabled={saving || uploading}>{(saving || uploading) ? 'Menyimpan...' : 'Simpan'}</button>
+              <button className="btn primary" type="submit" disabled={saving}>{saving ? 'Menyimpan...' : 'Simpan'}</button>
             </div>
             {message && <div className="msg">{message}</div>}
           </form>
