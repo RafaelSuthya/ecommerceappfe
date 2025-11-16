@@ -1,6 +1,6 @@
 import React, { useEffect, useState } from 'react';
 import { useNavigate } from 'react-router-dom';
-import { getSettings, updateProfile, uploadProfileImage, API_URL } from '../api/admin';
+import { getSettings, updateProfile, API_URL } from '../api/admin';
 
 const defaultProfile = {
   heroTitle: 'Tentang Kami',
@@ -21,7 +21,6 @@ export default function EditCompanyProfile() {
   const [valuesInput, setValuesInput] = useState(profile.values.join(', '));
   const [loading, setLoading] = useState(true);
   const [saving, setSaving] = useState(false);
-  const [uploading, setUploading] = useState(false);
   const [message, setMessage] = useState('');
 
   useEffect(() => {
@@ -69,22 +68,6 @@ export default function EditCompanyProfile() {
 
   const API_BASE = (API_URL || '').replace(/\/api$/, '');
   const toAbsolute = (url) => (url && url.startsWith('/')) ? `${API_BASE}${url}` : url;
-
-  const handleFileChange = async (e) => {
-    const file = e.target.files && e.target.files[0];
-    if (!file) return;
-    setUploading(true);
-    setMessage('');
-    const res = await uploadProfileImage(file);
-    setUploading(false);
-    if (res && !res.error) {
-      const path = res.path || res.url;
-      setProfile(prev => ({ ...prev, heroImageUrl: path || prev.heroImageUrl }));
-      setMessage('Gambar banner berhasil diupload.');
-    } else {
-      setMessage(res?.error || 'Gagal upload gambar banner');
-    }
-  };
 
   return (
     <div style={{ fontFamily: 'Arial, sans-serif' }}>
