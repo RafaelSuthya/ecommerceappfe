@@ -43,17 +43,17 @@ export default function AdminOrderDetail() {
     } catch (e) { return null; }
   }, [grpKey]);
 
-  // Kunci form berdasarkan status pesanan: Dikirim/Sampai/Selesai
+  // Kunci form berdasarkan status pesanan: Dibatalkan/Dikirim/Sampai/Selesai
   const statusLock = React.useMemo(() => {
     try {
       if (order) {
         const s = String(order?.status?.name || order?.status || '').toLowerCase();
-        return s === 'shipped' || s === 'delivered' || s === 'completed';
+        return s === 'cancelled' || s === 'shipped' || s === 'delivered' || s === 'completed';
       }
       if (grp && Array.isArray(grp.orders)) {
         return (grp.orders || []).some(o => {
           const s = String(o?.status?.name || o?.status || '').toLowerCase();
-          return s === 'shipped' || s === 'delivered' || s === 'completed';
+          return s === 'cancelled' || s === 'shipped' || s === 'delivered' || s === 'completed';
         });
       }
     } catch (_) {}
@@ -287,7 +287,7 @@ export default function AdminOrderDetail() {
                 <div style={{ fontWeight:700, color:'#c33', marginBottom:10 }}>Input Total Harga</div>
                 {locked && (
                   <div style={{ background:'#fff3f3', border:'1px solid #f3cdcd', color:'#a00', borderRadius:6, padding:'8px 12px', marginBottom:10 }}>
-                    Form terkunci karena ongkir sudah diinput atau status pesanan Dikirim/Sampai/Selesai.
+                    Form terkunci karena ongkir sudah diinput atau status pesanan Dibatalkan/Dikirim/Sampai/Selesai.
                   </div>
                 )}
                 <div style={{ display:'grid', gridTemplateColumns:'200px 1fr', gap:10, alignItems:'center', marginBottom:10 }}>
