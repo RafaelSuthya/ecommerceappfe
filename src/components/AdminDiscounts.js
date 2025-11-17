@@ -53,9 +53,13 @@ export default function AdminDiscounts() {
     let discount_percent = edit.percent !== undefined && edit.percent !== '' ? Number(edit.percent) : undefined;
     const base = Number(p.price || 0);
 
-    
-    if ((discount_price === undefined || isNaN(discount_price)) && !isNaN(discount_percent)) {
-      discount_price = Math.max(0, base - (discount_percent / 100) * base);
+    const hasPriceInput = !(discount_price === undefined || isNaN(discount_price));
+    const hasPercentInput = !(discount_percent === undefined || isNaN(discount_percent));
+
+    // Jika dua-duanya diisi, prioritaskan persen (tanpa perlu menghapus harga)
+    // Dengan ini admin bisa memilih metode persen dan kita abaikan harga.
+    if (hasPriceInput) {
+      discount_price = undefined; // abaikan harga di payload
     }
 
      // Validasi: harga diskon tidak boleh >= harga normal
@@ -71,23 +75,30 @@ export default function AdminDiscounts() {
     }
 
     // Validasi: persen diskon harus 1–99 dan menghasilkan harga di bawah normal
-    if (!isNaN(discount_percent)) {
+    if (hasPercentInput) {
       if (discount_percent <= 0 || discount_percent >= 100) {
         alert('Diskon persen harus antara 1 hingga 99.');
         return;
       }
-      const computed = Math.max(0, base - (discount_percent / 100) * base);
-      if (computed >= base) {
-        alert('Tidak bisa: harga hasil persen diskon tidak menurunkan harga.');
-        return;
-      }
+      // Tidak perlu validasi harga terhitung bila memilih metode persen; cukup range persen.
+    }
+
+    if (!hasPriceInput && !hasPercentInput) {
+      alert('Isi salah satu: Harga diskon atau Persen diskon.');
+      return;
     }
 
     const payload = {
       discount_active: true,
     };
-    if (!isNaN(discount_price)) payload.discount_price = discount_price;
-    if (!isNaN(discount_percent)) payload.discount_percent = discount_percent;
+    // Kirim hanya satu metode diskon agar jelas di backend
+    if (hasPercentInput) {
+      payload.discount_percent = discount_percent;
+      payload.discount_price = null; // pastikan metode harga dinonaktifkan
+    } else if (hasPriceInput) {
+      payload.discount_price = discount_price;
+      payload.discount_percent = null; // pastikan metode persen dinonaktifkan
+    }
 
     try {
       const res = await fetch(`${API_URL}/admin/products/${p.id}`, {
