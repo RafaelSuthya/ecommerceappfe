@@ -528,18 +528,25 @@ export default function AdminOrders() {
                                       border:'none',
                                       borderRadius:6,
                                       padding:'10px 14px',
-                                      cursor: ((orderSt === 'pending' || orderSt === 'delivered' || orderSt === 'completed') ? 'not-allowed' : 'pointer'),
-                                      opacity: ((orderSt === 'pending' || orderSt === 'delivered' || orderSt === 'completed') ? 0.7 : 1),
+                                      cursor: ((orderSt === 'pending' || orderSt === 'delivered' || orderSt === 'completed' || orderSt === 'cancelled') ? 'not-allowed' : 'pointer'),
+                                      opacity: ((orderSt === 'pending' || orderSt === 'delivered' || orderSt === 'completed' || orderSt === 'cancelled') ? 0.7 : 1),
                                       width:240
                                     }}
-                                    disabled={(orderSt === 'pending' || orderSt === 'delivered' || orderSt === 'completed')}
+                                    disabled={(orderSt === 'pending' || orderSt === 'delivered' || orderSt === 'completed' || orderSt === 'cancelled')}
                                     onClick={() => {
-                                      const dis = (orderSt === 'pending' || orderSt === 'delivered' || orderSt === 'completed');
+                                      const dis = (orderSt === 'pending' || orderSt === 'delivered' || orderSt === 'completed' || orderSt === 'cancelled');
                                       if (dis) return;
                                       navigate(`/admin/pesanan/tracking/${o.id}` , { state: { order: o } });
                                     }}
                                   >Input No. Resi</button>
-                                  <button style={{ background:'#fff', color:'#c33', border:'1px solid rgba(255,255,255,0.7)', borderRadius:6, padding:'10px 14px', cursor:'pointer', width:240 }} onClick={() => openCancelModal([o.id])}>Pembatalan</button>
+                                  <button
+                                    style={{ background:'#fff', color:'#c33', border:'1px solid rgba(255,255,255,0.7)', borderRadius:6, padding:'10px 14px', cursor: (orderSt === 'cancelled' ? 'not-allowed' : 'pointer'), opacity: (orderSt === 'cancelled' ? 0.7 : 1), width:240 }}
+                                    disabled={orderSt === 'cancelled'}
+                                    onClick={() => {
+                                      if (orderSt === 'cancelled') return;
+                                      openCancelModal([o.id]);
+                                    }}
+                                  >Pembatalan</button>
                                   {/* Status per pesanan & kontrol update */}
                                   <div style={{ marginTop:10 }}>
                                     <div style={{ marginTop:10, display:'flex', gap:8, alignItems:'center' }}>
