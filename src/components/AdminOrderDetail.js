@@ -48,12 +48,22 @@ export default function AdminOrderDetail() {
     try {
       if (order) {
         const s = String(order?.status?.name || order?.status || '').toLowerCase();
-        return s === 'cancelled' || s === 'shipped' || s === 'delivered' || s === 'completed';
+        return (
+          s === 'cancelled' || s === 'dibatalkan' ||
+          s === 'shipped' || s === 'dikirim' ||
+          s === 'delivered' || s === 'sampai' ||
+          s === 'completed' || s === 'selesai'
+        );
       }
       if (grp && Array.isArray(grp.orders)) {
         return (grp.orders || []).some(o => {
           const s = String(o?.status?.name || o?.status || '').toLowerCase();
-          return s === 'cancelled' || s === 'shipped' || s === 'delivered' || s === 'completed';
+          return (
+            s === 'cancelled' || s === 'dibatalkan' ||
+            s === 'shipped' || s === 'dikirim' ||
+            s === 'delivered' || s === 'sampai' ||
+            s === 'completed' || s === 'selesai'
+          );
         });
       }
     } catch (_) {}
