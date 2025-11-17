@@ -58,6 +58,31 @@ export default function AdminDiscounts() {
       discount_price = Math.max(0, base - (discount_percent / 100) * base);
     }
 
+     // Validasi: harga diskon tidak boleh >= harga normal
+    if (!isNaN(discount_price)) {
+      if (discount_price >= base) {
+        alert('Tidak bisa: harga diskon di atas/ sama dengan harga normal. Harap input di bawah harga normal.');
+        return;
+      }
+      if (discount_price < 0) {
+        alert('Harga diskon tidak boleh negatif.');
+        return;
+      }
+    }
+
+    // Validasi: persen diskon harus 1–99 dan menghasilkan harga di bawah normal
+    if (!isNaN(discount_percent)) {
+      if (discount_percent <= 0 || discount_percent >= 100) {
+        alert('Diskon persen harus antara 1 hingga 99.');
+        return;
+      }
+      const computed = Math.max(0, base - (discount_percent / 100) * base);
+      if (computed >= base) {
+        alert('Tidak bisa: harga hasil persen diskon tidak menurunkan harga.');
+        return;
+      }
+    }
+
     const payload = {
       discount_active: true,
     };
