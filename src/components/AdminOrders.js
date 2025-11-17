@@ -526,10 +526,7 @@ export default function AdminOrders() {
                                     onClick={() => {
                                       const dis = (orderSt === 'pending' || orderSt === 'delivered' || orderSt === 'completed');
                                       if (dis) return;
-                                      setTrackingOrder(o);
-                                      setTrackingInput(String(o?.tracking_number || ''));
-                                      setTrackingError(null);
-                                      setShowTrackingModal(true);
+                                      navigate(`/admin/pesanan/tracking/${o.id}` , { state: { order: o } });
                                     }}
                                   >Input No. Resi</button>
                                   <button style={{ background:'#fff', color:'#c33', border:'1px solid rgba(255,255,255,0.7)', borderRadius:6, padding:'10px 14px', cursor:'pointer', width:240 }} onClick={() => openCancelModal([o.id])}>Pembatalan</button>
