@@ -26,6 +26,7 @@ import AdminOrders from './components/AdminOrders';
 import UserOrdersPage from './pages/UserOrdersPage';
 import AdminOrderDetail from './components/AdminOrderDetail';
 import AdminOrderCancel from './components/AdminOrderCancel';
+import AdminOrderTracking from './components/AdminOrderTracking';
 import AdminCancellations from './components/AdminCancellations';
 import UserOrderDetail from './pages/UserOrderDetail';
 import UserOrderCancel from './pages/UserOrderCancel';
@@ -67,6 +68,10 @@ function App() {
           <Route 
             path="/admin/pesanan" 
             element={isAuthenticated() ? <AdminOrders /> : <Navigate to="/admin/login" />} 
+          />
+          <Route 
+            path="/admin/pesanan/tracking/:id" 
+            element={isAuthenticated() ? <AdminOrderTracking /> : <Navigate to="/admin/login" />} 
           />
           {/* Halaman detail pesanan admin */}
           <Route 
