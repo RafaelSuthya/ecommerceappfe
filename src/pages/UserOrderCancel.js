@@ -10,6 +10,19 @@ export default function UserOrderCancel() {
   const [reason, setReason] = React.useState('');
   const [busy, setBusy] = React.useState(false);
   const [error, setError] = React.useState('');
+  const [alreadyRequested, setAlreadyRequested] = React.useState(false);
+
+  // Prefill alasan jika user sudah pernah mengajukan pembatalan dan pending
+  React.useEffect(() => {
+    const cancels = Array.isArray(order?.cancellations) ? order.cancellations : [];
+    const pendingBuyerCancel = cancels.find(c => (String(c.initiator||'').toLowerCase() === 'buyer') && !c.decision);
+    if (pendingBuyerCancel) {
+      setReason(String(pendingBuyerCancel.reason || ''));
+      setAlreadyRequested(true);
+    } else {
+      setAlreadyRequested(false);
+    }
+  }, [order]);
 
   const submitCancel = async () => {
     setError('');
@@ -88,12 +101,15 @@ export default function UserOrderCancel() {
               placeholder='Tuliskan alasan pembatalan Anda...'
               rows={4}
               style={{ width:'100%', padding:'10px 12px', border:'1px solid #ddd', borderRadius:6 }}
+              disabled={alreadyRequested}
             />
             {error && <div style={{ color:'#c33', marginTop:8 }}>{error}</div>}
 
             <div className='actions' style={{ marginTop: 12 }}>
               <button className='btn secondary' disabled={busy} onClick={() => navigate(-1)}>Tidak</button>
-              <button className='btn primary' disabled={busy} onClick={submitCancel}>{busy ? 'Mengirim...' : 'Batal'}</button>
+              <button className='btn primary' disabled={busy || alreadyRequested} onClick={submitCancel}>
+                {alreadyRequested ? 'Sudah Diajukan' : (busy ? 'Mengirim...' : 'Batal')}
+              </button>
             </div>
           </div>
         )}
