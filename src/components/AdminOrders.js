@@ -476,8 +476,18 @@ export default function AdminOrders() {
                           const delBusy = !!deleteOrderBusy[orderKey];
                           const delErr = deleteOrderError[orderKey];
                           const base = (o?.status?.name || o?.status || '').toLowerCase();
+                          // Perhitungkan pembatalan oleh user: jika ada pengajuan pending dari buyer, tampilkan sebagai menunggu keputusan admin
+                          const cancels = Array.isArray(o?.cancellations) ? o.cancellations : [];
+                          const hasPendingBuyerCancel = cancels.some(c => (String(c.initiator||'').toLowerCase() === 'buyer') && !c.decision);
+                          const buyerCancelApproved = cancels.some(c => (String(c.initiator||'').toLowerCase() === 'buyer') && String(c.decision||'').toLowerCase() === 'approved');
+                          const adminCancelled = (!buyerCancelApproved && base === 'cancelled') || cancels.some(c => String(c.initiator||'').toLowerCase() === 'seller');
                           const returns = Array.isArray(o?.return_orders) ? o.return_orders : (Array.isArray(o?.returnOrders) ? o.returnOrders : []);
                           let orderSt = base;
+                          if (hasPendingBuyerCancel) {
+                            orderSt = 'pending_buyer_cancel';
+                          } else if (adminCancelled) {
+                            orderSt = 'cancelled';
+                          }
                           if (returns && returns.length > 0) {
                             const latest = [...returns].sort((a,b) => {
                               const tb = new Date(b.return_date || b.created_at || 0).getTime();
@@ -592,7 +602,7 @@ export default function AdminOrders() {
                             {gIdx === 0 && (
                               <td style={{ padding:12, verticalAlign:'top' }} rowSpan={items.length}>
                                 <div style={{ background:'#fff', color:'#c33', borderRadius:6, padding:'8px 12px', display:'inline-block', fontWeight:700 }}>
-                                  {statusLabel(orderSt)}
+                                  {statusLabel(orderSt === 'pending_buyer_cancel' ? 'Menunggu Keputusan Admin' : orderSt)}
                                 </div>
                                 {(() => {
                                   const opt = o?.shipping_option || '';
