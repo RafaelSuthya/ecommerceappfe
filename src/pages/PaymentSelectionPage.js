@@ -341,28 +341,10 @@ const PaymentSelectionPage = () => {
               </option>
             ))}
           </select>
-          <button
-            onClick={handlePayment}
-            disabled={!snapReady}
-            style={{
-              backgroundColor: "#e52b2b",
-              color: "white",
-              padding: "12px 24px",
-              border: "none",
-              borderRadius: 6,
-              fontSize: 16,
-              cursor: !snapReady ? "not-allowed" : "pointer",
-              fontWeight: "bold",
-              opacity: !snapReady ? 0.6 : 1,
-            }}
-          >
-            Bayar dengan Midtrans Snap
+          <button onClick={handlePayment} style={{ backgroundColor: '#e52b2b', color: 'white', padding: '12px 24px', border: 'none', borderRadius: 6, fontSize: 16, cursor: 'pointer', fontWeight: 'bold' }}>
+            Bayar dengan Midtrans
           </button>
-          {!snapReady && (
-            <div style={{ color: "#999", fontSize: 14 }}>
-              Memuat Snap... (Client key dari backend)
-            </div>
-          )}
+          {!snapReady && <div style={{ color: '#999', fontSize: 14 }}>Snap belum siap, sistem akan pakai mode redirect otomatis.</div>}
         </div>
       </div>
       {/* Modal sukses pembayaran */}
