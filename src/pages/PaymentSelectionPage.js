@@ -84,7 +84,7 @@ const PaymentSelectionPage = () => {
   }, []);
 
   const handlePayment = async () => {
-    }
+    
 
     // Hitung grossAmount: utamakan totalBayar (total produk + ongkir) dari state
     const baseAmount =
@@ -148,20 +148,16 @@ const PaymentSelectionPage = () => {
         setErrorInfo(msg || "");
         return;
       }
+      if (data.redirect_url) {
+        window.location.href = data.redirect_url;
+        return;
+      }
 
       const useSnap = (window.snap && typeof window.snap.pay === 'function');
-      const runFallbackRedirect = () => {
-        const url = data.redirect_url || '';
-        if (url) {
-          window.location.href = url;
-        } else {
-          setPaymentStatus('error');
-          setErrorInfo('Tidak bisa membuka Snap dan tidak ada redirect_url.');
-        }
-      };
 
       if (!useSnap) {
-        runFallbackRedirect();
+        setPaymentStatus('error');
+        setErrorInfo('redirect_url tidak tersedia dan Snap tidak dapat digunakan.');
         return;
       }
 
@@ -198,7 +194,7 @@ const PaymentSelectionPage = () => {
             result?.status_message || "Transaksi pending, lanjutkan di Snap."
           );
         },
-        onError: (result) => { console.log('Error', result); setPaymentStatus('error'); setErrorInfo(result?.status_message || result?.message || 'Pembayaran gagal'); runFallbackRedirect(); },
+        onError: (result) => { console.log('Error', result); setPaymentStatus('error'); setErrorInfo(result?.status_message || result?.message || 'Pembayaran gagal'); },
         onClose: () => {
           console.log("Closed");
           setPaymentStatus("closed");
