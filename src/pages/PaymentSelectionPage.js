@@ -112,12 +112,7 @@ const PaymentSelectionPage = () => {
     }
 
     try {
-      const res = await fetch(
-        `${(
-          process.env.REACT_APP_API_URL ||
-          "https://deploy-ecommerceapp-be.rfqm.xyz"
-        ).replace(/\/$/, "")}/api/payments/midtrans/token`,
-        {
+      const res = await fetch(`${'https://deploy-ecommerceapp-be.rfqm.xyz'}/api/payments/midtrans/token`, {
           method: "POST",
           headers: {
             "Content-Type": "application/json",
@@ -171,7 +166,7 @@ const PaymentSelectionPage = () => {
       }
 
       window.snap.pay(data.token, {
-        onSuccess: async (result) => {
+        onSuccess: (result) => {
           console.log("Success", result);
           setPaymentStatus("success");
           // Tandai pesanan sebagai dibayar => status Processing
@@ -189,7 +184,7 @@ const PaymentSelectionPage = () => {
                   Accept: "application/json",
                   Authorization: `Bearer ${token}`,
                 },
-              });
+              }).catch((e) => console.warn('Gagal mengubah status pesanan ke diproses', e));
             }
           } catch (e) {
             console.warn("Gagal mengubah status pesanan ke diproses", e);
