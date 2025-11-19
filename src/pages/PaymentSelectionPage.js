@@ -177,7 +177,7 @@ const PaymentSelectionPage = () => {
               "https://deploy-ecommerceapp-be.rfqm.xyz"
             ).replace(/\/$/, "");
             if (token && order?.id) {
-              await fetch(`${API_BASE}/api/user/orders/${order.id}/paid`, {
+              fetch(`${API_BASE}/api/user/orders/${order.id}/paid`, {
                 method: "POST",
                 headers: {
                   "Content-Type": "application/json",
