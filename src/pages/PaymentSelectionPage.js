@@ -1,4 +1,4 @@
-import React, { useEffect, useState } from "react";
+import React, { useState } from "react";
 import { useLocation, useNavigate } from "react-router-dom";
 import Footer from "../components/Footer";
 
@@ -9,8 +9,7 @@ const PaymentSelectionPage = () => {
   const totalBayar = Number(state?.totalBayar || 0);
   const ongkir = Number(state?.ongkir || 0);
 
-  const [snapReady, setSnapReady] = useState(false);
-  const [selectedMethod, setSelectedMethod] = useState("");
+  const [selectedMethod, setSelectedMethod] = useState("bank_transfer");
   const [paymentStatus, setPaymentStatus] = useState(null); // 'pending' | 'success' | 'error'
   const [errorInfo, setErrorInfo] = useState("");
   const [showSuccess, setShowSuccess] = useState(false);
@@ -27,61 +26,7 @@ const PaymentSelectionPage = () => {
     { value: "alfamart", label: "Alfamart" },
   ];
 
-  useEffect(() => {
-    let script;
-    const API_BASE = (
-      process.env.REACT_APP_API_URL || "https://deploy-ecommerceapp-be.rfqm.xyz"
-    ).replace(/\/$/, "");
-
-    function loadSnap(clientKey, base) {
-      if (!clientKey) {
-        return;
-      }
-      const snapBase =
-        base && typeof base === "string"
-          ? base
-          : process.env.REACT_APP_MIDTRANS_BASE ||
-            "https://app.sandbox.midtrans.com";
-      script = document.createElement("script");
-      script.src = `${snapBase}/snap/snap.js`;
-      script.setAttribute("data-client-key", clientKey);
-      script.onload = () => setSnapReady(true);
-      document.body.appendChild(script);
-    }
-
-    // Ambil config dari backend agar base dan client key selaras
-    (async () => {
-      try {
-        const res = await fetch(`${API_BASE}/api/payments/midtrans/config`);
-        const j = await res.json().catch(() => ({}));
-        const keyFromApi = j?.client_key;
-        const baseFromApi = j?.base;
-        if (keyFromApi) {
-          loadSnap(keyFromApi, baseFromApi);
-        } else {
-          const fallbackKey = process.env.REACT_APP_MIDTRANS_CLIENT_KEY || "";
-          const fallbackBase =
-            process.env.REACT_APP_MIDTRANS_BASE ||
-            "https://app.sandbox.midtrans.com";
-          loadSnap(fallbackKey, fallbackBase);
-        }
-      } catch (e) {
-        console.warn(
-          "Gagal mengambil config Midtrans dari backend, menggunakan env",
-          e
-        );
-        const fallbackKey = process.env.REACT_APP_MIDTRANS_CLIENT_KEY || "";
-        const fallbackBase =
-          process.env.REACT_APP_MIDTRANS_BASE ||
-          "https://app.sandbox.midtrans.com";
-        loadSnap(fallbackKey, fallbackBase);
-      }
-    })();
-
-    return () => {
-      if (script) document.body.removeChild(script);
-    };
-  }, []);
+  
 
   const handlePayment = async () => {
     
@@ -112,7 +57,10 @@ const PaymentSelectionPage = () => {
     }
 
     try {
-      const res = await fetch(`${'https://deploy-ecommerceapp-be.rfqm.xyz'}/api/payments/midtrans/token`, {
+      const API_BASE = (
+        process.env.REACT_APP_API_URL || "https://deploy-ecommerceapp-be.rfqm.xyz"
+      ).replace(/\/$/, "");
+      const res = await fetch(`${API_BASE}/api/payments/midtrans/token`, {
           method: "POST",
           headers: {
             "Content-Type": "application/json",
@@ -120,8 +68,7 @@ const PaymentSelectionPage = () => {
           },
           body: JSON.stringify({
             gross_amount: baseAmount,
-            // Gunakan order_id unik agar tidak bentrok pada percobaan berulang
-            order_id: `ORDER-${order?.id || "NOID"}-${Date.now()}`,
+            order_id: String(order?.id || "NOID"),
             // Jangan batasi channel di sini; biarkan Snap menampilkan yang tersedia
             order: {
               id: order?.id,
@@ -131,6 +78,7 @@ const PaymentSelectionPage = () => {
               buyer_address: order?.buyer_address || "",
               items,
             },
+            enabled_payments: selectedMethod ? [selectedMethod] : undefined,
           }),
         }
       );
@@ -153,54 +101,20 @@ const PaymentSelectionPage = () => {
         return;
       }
 
-      const useSnap = (window.snap && typeof window.snap.pay === 'function');
-
-      if (!useSnap) {
-        setPaymentStatus('error');
-        setErrorInfo('redirect_url tidak tersedia dan Snap tidak dapat digunakan.');
+      if (data.pay_url) {
+        window.location.href = data.pay_url;
         return;
       }
 
-      window.snap.pay(data.token, {
-        onSuccess: (result) => {
-          console.log("Success", result);
-          setPaymentStatus("success");
-          // Tandai pesanan sebagai dibayar => status Processing
-          try {
-            const token = localStorage.getItem("userToken");
-            const API_BASE = (
-              process.env.REACT_APP_API_URL ||
-              "https://deploy-ecommerceapp-be.rfqm.xyz"
-            ).replace(/\/$/, "");
-            if (token && order?.id) {
-              fetch(`${API_BASE}/api/user/orders/${order.id}/paid`, {
-                method: "POST",
-                headers: {
-                  "Content-Type": "application/json",
-                  Accept: "application/json",
-                  Authorization: `Bearer ${token}`,
-                },
-              }).catch((e) => console.warn('Gagal mengubah status pesanan ke diproses', e));
-            }
-          } catch (e) {
-            console.warn("Gagal mengubah status pesanan ke diproses", e);
-          }
-          setShowSuccess(true);
-        },
-        onPending: (result) => {
-          console.log("Pending", result);
-          setPaymentStatus("pending");
-          setErrorInfo(
-            result?.status_message || "Transaksi pending, lanjutkan di Snap."
-          );
-        },
-        onError: (result) => { console.log('Error', result); setPaymentStatus('error'); setErrorInfo(result?.status_message || result?.message || 'Pembayaran gagal'); },
-        onClose: () => {
-          console.log("Closed");
-          setPaymentStatus("closed");
-          setErrorInfo("Jendela Snap ditutup. Anda bisa mencoba lagi.");
-        },
-      });
+      const snapBase = process.env.REACT_APP_MIDTRANS_BASE || "https://app.sandbox.midtrans.com";
+      if (data.token) {
+        const fallbackUrl = `${snapBase.replace(/\/$/, "")}/snap/v2/payments/${data.token}`;
+        window.location.href = fallbackUrl;
+        return;
+      }
+
+      setPaymentStatus('error');
+      setErrorInfo('Gagal menyiapkan redirect pembayaran Midtrans.');
     } catch (e) {
       console.error("Payment error", e);
       setPaymentStatus("error");
@@ -335,7 +249,7 @@ const PaymentSelectionPage = () => {
           <button onClick={handlePayment} style={{ backgroundColor: '#e52b2b', color: 'white', padding: '12px 24px', border: 'none', borderRadius: 6, fontSize: 16, cursor: 'pointer', fontWeight: 'bold' }}>
             Bayar dengan Midtrans
           </button>
-          {!snapReady && <div style={{ color: '#999', fontSize: 14 }}>Snap belum siap, sistem akan pakai mode redirect otomatis.</div>}
+          
         </div>
       </div>
       {/* Modal sukses pembayaran */}
