@@ -10,6 +10,7 @@ const PaymentSelectionPage = () => {
   const ongkir = Number(state?.ongkir || 0);
 
   const [snapReady, setSnapReady] = useState(false);
+  const [isPaying, setIsPaying] = useState(false);
   const [selectedMethod, setSelectedMethod] = useState('');
   const [paymentStatus, setPaymentStatus] = useState(null); // 'pending' | 'success' | 'error'
   const [errorInfo, setErrorInfo] = useState('');
@@ -38,6 +39,11 @@ const PaymentSelectionPage = () => {
       script.src = `${snapBase}/snap/snap.js`;
       script.setAttribute('data-client-key', clientKey);
       script.onload = () => setSnapReady(true);
+      script.onerror = () => {
+        setSnapReady(false);
+        setPaymentStatus('error');
+        setErrorInfo('Gagal memuat skrip Midtrans Snap. Nonaktifkan ad blocker atau izinkan app.sandbox.midtrans.com');
+      };
       document.body.appendChild(script);
     }
 
@@ -68,6 +74,7 @@ const PaymentSelectionPage = () => {
 
   const handlePayment = async () => {
     if (!snapReady) { alert('Sistem pembayaran belum siap'); return; }
+    if (isPaying) { return; }
 
     // Hitung grossAmount: utamakan totalBayar (total produk + ongkir) dari state
     const baseAmount = Number.isFinite(totalBayar) && totalBayar > 0
@@ -85,6 +92,7 @@ const PaymentSelectionPage = () => {
     }
 
     try {
+      setIsPaying(true);
       const res = await fetch(`${(process.env.REACT_APP_API_URL || 'https://deploy-ecommerceapp-be.rfqm.xyz/').replace(/\/$/, '')}/api/payments/midtrans/token`, {
         method: 'POST',
         headers: { 'Content-Type': 'application/json', 'Accept': 'application/json' },
@@ -108,6 +116,7 @@ const PaymentSelectionPage = () => {
         setPaymentStatus('error');
         const msg = (data && (data.body?.status_message || (Array.isArray(data.body?.error_messages) ? data.body.error_messages.join(', ') : '') || data.message)) || 'Gagal membuat transaksi';
         setErrorInfo(msg || '');
+        setIsPaying(false);
         return;
       }
 
@@ -115,6 +124,7 @@ const PaymentSelectionPage = () => {
         onSuccess: async (result) => {
           console.log('Success', result);
           setPaymentStatus('success');
+          setIsPaying(false);
           // Tandai pesanan sebagai dibayar => status Processing
           try {
             const token = localStorage.getItem('userToken');
@@ -133,6 +143,7 @@ const PaymentSelectionPage = () => {
           setPaymentStatus('pending');
           const msg = result?.status_message || 'Transaksi pending, lanjutkan di Snap.';
           setErrorInfo(`${msg}${result?.status_code ? ` (code ${result.status_code})` : ''}`);
+          setIsPaying(false);
         },
         onError: (result) => {
           console.log('Error', result);
@@ -141,8 +152,9 @@ const PaymentSelectionPage = () => {
           const msg = result?.status_message || result?.message || validations || 'Pembayaran gagal';
           const code = result?.status_code ? ` (code ${result.status_code})` : '';
           setErrorInfo(`${msg}${code}`);
+          setIsPaying(false);
         },
-        onClose: () => { console.log('Closed'); setPaymentStatus('closed'); setErrorInfo('Jendela Snap ditutup. Anda bisa mencoba lagi.'); },
+        onClose: () => { console.log('Closed'); setPaymentStatus('closed'); setErrorInfo('Jendela Snap ditutup. Anda bisa mencoba lagi.'); setIsPaying(false); },
       });
     } catch (e) {
       console.error('Payment error', e);
@@ -193,10 +205,11 @@ const PaymentSelectionPage = () => {
             <option value="">Pilih Metode</option>
             {paymentMethods.map((m) => (<option key={m.value} value={m.value}>{m.label}</option>))}
           </select>
-          <button onClick={handlePayment} disabled={!snapReady} style={{ backgroundColor: '#e52b2b', color: 'white', padding: '12px 24px', border: 'none', borderRadius: 6, fontSize: 16, cursor: !snapReady ? 'not-allowed' : 'pointer', fontWeight: 'bold', opacity: !snapReady ? 0.6 : 1 }}>
+          <button onClick={handlePayment} disabled={!snapReady || isPaying} style={{ backgroundColor: '#e52b2b', color: 'white', padding: '12px 24px', border: 'none', borderRadius: 6, fontSize: 16, cursor: (!snapReady || isPaying) ? 'not-allowed' : 'pointer', fontWeight: 'bold', opacity: (!snapReady || isPaying) ? 0.6 : 1 }}>
             Bayar dengan Midtrans Snap
           </button>
           {!snapReady && <div style={{ color: '#999', fontSize: 14 }}>Memuat Snap... (Client key dari backend)</div>}
+          {isPaying && <div style={{ color: '#999', fontSize: 14 }}>Memproses pembayaran, jangan tutup/pindah tab...</div>}
         </div>
       </div>
       {/* Modal sukses pembayaran */}
