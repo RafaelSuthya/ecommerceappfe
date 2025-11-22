@@ -56,10 +56,9 @@ export default function AdminDiscounts() {
     const hasPriceInput = !(discount_price === undefined || isNaN(discount_price));
     const hasPercentInput = !(discount_percent === undefined || isNaN(discount_percent));
 
-    // Jika dua-duanya diisi, prioritaskan persen (tanpa perlu menghapus harga)
-    // Dengan ini admin bisa memilih metode persen dan kita abaikan harga.
-    if (hasPriceInput) {
-      discount_price = undefined; // abaikan harga di payload
+    // Jika dua-duanya diisi, prioritaskan persen dan abaikan harga
+    if (hasPriceInput && hasPercentInput) {
+      discount_price = undefined;
     }
 
      // Validasi: harga diskon tidak boleh >= harga normal
