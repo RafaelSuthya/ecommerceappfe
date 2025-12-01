@@ -103,22 +103,15 @@ export default function AdminRegister() {
            color: white; 
            padding: 15px 30px; 
            display: flex; 
-           justify-content: space-between; 
+           justify-content: center; 
            align-items: center; 
          } 
          .logo { 
            font-size: 24px; 
            font-weight: bold; 
          } 
-         .nav-menu { 
-           display: flex; 
-           gap: 30px; 
-         } 
-         .nav-menu a { 
-           color: white; 
-           text-decoration: none; 
-           font-size: 18px; 
-         } 
+         .nav-menu { display:none } 
+      
          .main-content { 
            display: flex; 
            justify-content: center; 
@@ -196,11 +189,7 @@ export default function AdminRegister() {
        `}</style> 
        
        <div className="header"> 
-         <div className="logo">Kurin</div> 
-         <div className="nav-menu">
-          <a href="/admin/dashboard">Dashboard</a>
-          <a href="/admin/profile">Profile</a>
-        </div>
+        <div className="logo">Kurin</div>
       </div>
        
       <div className="main-content">
