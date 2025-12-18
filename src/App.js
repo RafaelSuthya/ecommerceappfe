@@ -36,11 +36,13 @@ import ContactPage from './pages/ContactPage';
 import EditContactHelp from './components/EditContactHelp';
 import UserReviewPage from './pages/UserReviewPage';
 import UserOrderRefund from './pages/UserOrderRefund';
+import UserNotificationsPage from './pages/UserNotificationsPage';
 import AdminRefunds from './components/AdminRefunds';
 import TermsPage from './pages/TermsPage';
 import EditTerms from './components/EditTerms';
 import AdminProfile from './pages/AdminProfile';
 import AdminStock from './components/AdminStock';
+import AdminReports from './components/AdminReports';
  
 function App() { 
   const isAuthenticated = () => { 
@@ -114,11 +116,15 @@ function App() {
               isAuthenticated() ? <AdminCategoryList /> : <Navigate to="/admin/login" />
             }
           />
-          <Route
-            path="/admin/diskon"
+          <Route 
+            path="/admin/diskon" 
             element={
               isAuthenticated() ? <AdminDiscounts /> : <Navigate to="/admin/login" />
             }
+          />
+          <Route
+            path="/admin/laporan"
+            element={isAuthenticated() ? <AdminReports /> : <Navigate to="/admin/login" />} 
           />
           <Route 
             path="/admin/company-profile/edit"
@@ -166,6 +172,7 @@ function App() {
           <Route path="/reset-password" element={<UserResetPassword />} />
           {/* Pesanan user */}
           <Route path="/pesanan" element={isUserAuthenticated() ? <UserOrdersPage /> : <Navigate to="/login" />} />
+          <Route path="/notifikasi" element={isUserAuthenticated() ? <UserNotificationsPage /> : <Navigate to="/login" />} />
           <Route 
             path="/pesanan/detail" 
             element={<UserOrderDetail />} 

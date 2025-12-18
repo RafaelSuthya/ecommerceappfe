@@ -206,7 +206,8 @@ export default function CheckoutPage() {
         const remaining = Array.isArray(allItems) ? allItems.filter(x => !usedUids.has(x.uid)) : [];
         localStorage.setItem(getCartKey(), JSON.stringify(remaining));
       } catch (e) {}
-      alert('Pesanan berhasil dibuat.');
+      const idStr = `#${data.order_code || ('KURIN' + String(data.order_id||'').padStart(4,'0'))}`;
+      alert(`Pesanan berhasil dibuat.\nID Pesanan: ${idStr}`);
       navigate('/pesanan');
     } catch (err) {
       alert(err?.message || 'Terjadi kesalahan saat membuat pesanan');

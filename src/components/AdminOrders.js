@@ -51,6 +51,37 @@ export default function AdminOrders() {
   // Receipt modal state
   const [showReceipt, setShowReceipt] = useState(false);
   const [receiptOrder, setReceiptOrder] = useState(null);
+  const [searchQuery, setSearchQuery] = useState('');
+  const [statusFilter, setStatusFilter] = useState('Semua');
+  const statusOptions = useMemo(() => {
+    const set = new Set();
+    orders.forEach(o => {
+      const base = String(o?.status?.name || o?.status || '').toLowerCase();
+      if (base) set.add(statusLabel(base));
+      const cancels = Array.isArray(o?.cancellations) ? o.cancellations : [];
+      const buyerCancelApproved = cancels.some(c => String(c.initiator||'').toLowerCase() === 'buyer' && String(c.decision||'').toLowerCase() === 'approved');
+      const adminCancelled = (!buyerCancelApproved && base === 'cancelled') || cancels.some(c => String(c.initiator||'').toLowerCase() === 'seller');
+      if (adminCancelled || base === 'cancelled') set.add('Dibatalkan');
+      const returns = Array.isArray(o?.return_orders) ? o.return_orders : (Array.isArray(o?.returnOrders) ? o.returnOrders : []);
+      if (returns && returns.length > 0) {
+        const latest = [...returns].sort((a,b) => {
+          const tb = new Date(b.return_date || b.created_at || 0).getTime();
+          const ta = new Date(a.return_date || a.created_at || 0).getTime();
+          return tb - ta;
+        })[0];
+        const d = String(latest?.decision || '').toLowerCase();
+        if (!d || d === 'pending') set.add('Mengajukan Refund');
+        else if (d === 'approved') set.add('Refund Disetujui');
+        else if (d === 'rejected') set.add('Refund Ditolak');
+      }
+    });
+    const arr = Array.from(set);
+    return ['Semua', ...arr.filter(Boolean)];
+  }, [orders]);
+
+  useEffect(() => {
+    if (!statusOptions.includes(statusFilter)) setStatusFilter('Semua');
+  }, [statusOptions, statusFilter]);
 
   useEffect(() => {
     const fetchOrders = async () => {
@@ -105,15 +136,63 @@ export default function AdminOrders() {
   }, [orders, productImages]);
 
   const groups = useMemo(() => {
+    const getRefundState = (o) => {
+      const list = Array.isArray(o?.return_orders) ? o.return_orders : (Array.isArray(o?.returnOrders) ? o.returnOrders : []);
+      if (!list || list.length === 0) return 'none';
+      const latest = [...list].sort((a,b) => {
+        const tb = new Date(b.return_date || b.created_at || 0).getTime();
+        const ta = new Date(a.return_date || a.created_at || 0).getTime();
+        return tb - ta;
+      })[0];
+      const d = String(latest?.decision || '').toLowerCase();
+      if (!d || d === 'pending') return 'pending';
+      if (d === 'approved') return 'approved';
+      if (d === 'rejected') return 'rejected';
+      return 'pending';
+    };
+
+    const matchesFilter = (o) => {
+      const f = statusFilter;
+      if (!f || f === 'Semua') return true;
+      const base = String(o?.status?.name || o?.status || '').toLowerCase();
+      const cancels = Array.isArray(o?.cancellations) ? o.cancellations : [];
+      const buyerCancelApproved = cancels.some(c => String(c.initiator||'').toLowerCase() === 'buyer' && String(c.decision||'').toLowerCase() === 'approved');
+      const adminCancelled = (!buyerCancelApproved && base === 'cancelled') || cancels.some(c => String(c.initiator||'').toLowerCase() === 'seller');
+      const refund = getRefundState(o);
+      switch (f) {
+        case 'Belum Bayar': return base === 'pending';
+        case 'Diproses': return base === 'processing';
+        case 'Dikirim': return base === 'shipped';
+        case 'Sampai': return base === 'delivered';
+        case 'Selesai': return base === 'completed';
+        case 'Dibatalkan': return adminCancelled || base === 'cancelled';
+        case 'Mengajukan Refund': return refund === 'pending';
+        case 'Refund Disetujui': return refund === 'approved';
+        case 'Refund Ditolak': return refund === 'rejected';
+        default: return true;
+      }
+    };
+
     const map = new Map();
     orders.forEach(o => {
       const key = (o.buyer_name || 'Tanpa Nama') + '|' + (o.buyer_phone || '');
       if (!map.has(key)) map.set(key, { buyer_name: o.buyer_name, buyer_phone: o.buyer_phone, buyer_address: o.buyer_address, orders: [] });
       map.get(key).orders.push(o);
     });
-    // Filter keluar contoh/grup bernama 'Tester'
-    return Array.from(map.values()).filter(grp => !(/tester/i.test(grp.buyer_name || '')));
-  }, [orders]);
+    const q = (searchQuery || '').trim().toLowerCase();
+    let baseGroups = Array.from(map.values()).filter(grp => !(/tester/i.test(grp.buyer_name || '')));
+    const matchText = (s) => String(s || '').toLowerCase().includes(q);
+    return baseGroups
+      .map(grp => {
+        const buyerMatch = q ? matchText(grp.buyer_name) : false;
+        const ordersBySearch = q
+          ? (buyerMatch ? grp.orders : grp.orders.filter(o => String(o.id||'').toLowerCase().includes(q) || String(o.order_code||'').toLowerCase().includes(q) || ('kurin' + String(o.id||'').padStart(4,'0')).includes(q) || (Array.isArray(o.items) ? o.items : []).some(it => matchText(it.product_name))))
+          : grp.orders;
+        const ordersFinal = ordersBySearch.filter(matchesFilter);
+        return { ...grp, orders: ordersFinal };
+      })
+      .filter(grp => grp.orders.length > 0);
+  }, [orders, searchQuery, statusFilter]);
 
   // Helper untuk menentukan gambar item
   const getItemImage = (it) => {
@@ -159,7 +238,7 @@ export default function AdminOrders() {
         <img src="/kurin.png" alt="KURIN" />
         <h2>Struk Pesanan</h2>
       </div>
-      <div>Nomor Pesanan: <strong>#${order.id || ''}</strong></div>
+      <div>Nomor Pesanan: <strong>#${order.order_code || ('KURIN' + String(order.id||'').padStart(4,'0'))}</strong></div>
       <div>Tanggal: ${order.order_date || ''}</div>
       <div style="margin-top:8px;">Pembeli: <strong>${order.buyer_name || '-'}</strong></div>
       <div>Telp: ${order.buyer_phone || '-'}</div>
@@ -440,6 +519,32 @@ export default function AdminOrders() {
         </div>
 
         <div style={{ padding: '24px 30px' }}>
+          <div style={{ marginBottom: 16 }}>
+            <input
+              type="text"
+              value={searchQuery}
+              onChange={(e) => setSearchQuery(e.target.value)}
+              placeholder="Cari berdasarkan ID pesanan, nama pembeli, atau produk"
+              style={{ width: '100%', padding: '10px 12px', borderRadius: 6, border: '1px solid #ddd' }}
+            />
+          </div>
+          <div style={{ display:'flex', gap:8, flexWrap:'wrap', marginBottom:16 }}>
+            {statusOptions.map(lbl => (
+              <button
+                key={lbl}
+                onClick={() => setStatusFilter(lbl)}
+                style={{
+                  background: statusFilter===lbl ? '#e52b2b' : '#fff',
+                  color: statusFilter===lbl ? '#fff' : '#c33',
+                  border: '1px solid #e52b2b',
+                  borderRadius: 6,
+                  padding: '8px 12px',
+                  cursor: 'pointer',
+                  fontWeight: 600
+                }}
+              >{lbl}</button>
+            ))}
+          </div>
           {loading && <div>Memuat...</div>}
           {error && <div style={{ color:'#c33' }}>{error}</div>}
 

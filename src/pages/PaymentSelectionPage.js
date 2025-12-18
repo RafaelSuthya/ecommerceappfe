@@ -93,23 +93,26 @@ const PaymentSelectionPage = () => {
 
     try {
       setIsPaying(true);
-      const res = await fetch(`${(process.env.REACT_APP_API_URL || 'https://deploy-ecommerceapp-be.rfqm.xyz/').replace(/\/$/, '')}/api/payments/midtrans/token`, {
+      const API_BASE = (process.env.REACT_APP_API_URL || 'https://deploy-ecommerceapp-be.rfqm.xyz/').replace(/\/$/, '');
+      const body = {
+        gross_amount: baseAmount,
+        // Gunakan order_id unik agar tidak bentrok pada percobaan berulang
+        order_id: `ORDER-${order?.id || 'NOID'}-${Date.now()}`,
+        // Batasi channel bila user memilih metode tertentu (mis. QRIS)
+        ...(selectedMethod ? { enabled_payments: [selectedMethod] } : {}),
+        order: {
+          id: order?.id,
+          buyer_name: order?.buyer_name || 'Guest',
+          buyer_email: order?.buyer_email || 'customer@example.com',
+          buyer_phone: order?.buyer_phone || '',
+          buyer_address: order?.buyer_address || '',
+          items,
+        },
+      };
+      const res = await fetch(`${API_BASE}/api/payments/midtrans/token`, {
         method: 'POST',
         headers: { 'Content-Type': 'application/json', 'Accept': 'application/json' },
-        body: JSON.stringify({
-          gross_amount: baseAmount,
-          // Gunakan order_id unik agar tidak bentrok pada percobaan berulang
-          order_id: `ORDER-${order?.id || 'NOID'}-${Date.now()}`,
-          // Jangan batasi channel di sini; biarkan Snap menampilkan yang tersedia
-          order: {
-            id: order?.id,
-            buyer_name: order?.buyer_name || 'Guest',
-            buyer_email: order?.buyer_email || 'customer@example.com',
-            buyer_phone: order?.buyer_phone || '',
-            buyer_address: order?.buyer_address || '',
-            items,
-          },
-        }),
+        body: JSON.stringify(body),
       });
       const data = await res.json();
       if (!res.ok || !data?.token) {
@@ -137,6 +140,8 @@ const PaymentSelectionPage = () => {
             }
           } catch (e) { console.warn('Gagal mengubah status pesanan ke diproses', e); }
           setShowSuccess(true);
+          // Otomatis arahkan ke halaman pesanan setelah popup ditampilkan
+          setTimeout(() => { try { navigate('/pesanan'); } catch (_) {} }, 1200);
         },
         onPending: (result) => {
           console.log('Pending', result);

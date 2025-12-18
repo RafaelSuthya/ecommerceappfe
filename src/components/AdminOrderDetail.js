@@ -221,12 +221,13 @@ export default function AdminOrderDetail() {
               <div style={{ marginBottom:16 }}>
                 <div style={{ fontWeight:700, color:'#c33', marginBottom:6 }}>{buyerName} • {buyerPhone}</div>
                 <div style={{ color:'#555' }}>{buyerAddress}</div>
-                <div style={{ display:'flex', gap:8, marginTop:8 }}>
-                  <div style={{ background:'#fff', color:'#c33', borderRadius:6, padding:'6px 10px', fontWeight:700 }}>Status: {statusLabel}</div>
-                  {refundLabel && (
-                    <div style={{ background:'#fff', color:'#c33', borderRadius:6, padding:'6px 10px', fontWeight:700 }}>Status Refund: {refundLabel}</div>
-                  )}
-                </div>
+              <div style={{ display:'flex', gap:8, marginTop:8 }}>
+                <div style={{ background:'#fff', color:'#c33', borderRadius:6, padding:'6px 10px', fontWeight:700 }}>Status: {statusLabel}</div>
+                {refundLabel && (
+                  <div style={{ background:'#fff', color:'#c33', borderRadius:6, padding:'6px 10px', fontWeight:700 }}>Status Refund: {refundLabel}</div>
+                )}
+              </div>
+              <div style={{ marginTop:8, background:'#fff', color:'#c33', borderRadius:6, padding:'6px 10px', display:'inline-block', fontWeight:700 }}>ID Pesanan: #{(order?.order_code || grp?.order_code || ('KURIN' + String((order?.id || grp?.id) || '').padStart(4,'0')))}</div>
                 {(() => {
                   const opt = order?.shipping_option || grp?.shipping_option || '';
                   const cost = Number(order?.shipping_cost ?? grp?.shipping_cost ?? 0);

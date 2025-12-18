@@ -59,6 +59,7 @@ export default function ProductDetail() {
   const [wishlistAdded, setWishlistAdded] = useState(false);
   const [cartAdded, setCartAdded] = useState(false);
   const [reviews, setReviews] = useState([]);
+  const [ratingFilter, setRatingFilter] = useState('all');
   // Muat ulasan publik dari API; fallback ke localStorage jika API gagal
   useEffect(() => {
     let mounted = true;
@@ -87,6 +88,12 @@ export default function ProductDetail() {
     if (!reviews.length) return 0;
     return reviews.reduce((t, r) => t + (Number(r.rating) || 0), 0) / reviews.length;
   }, [reviews]);
+
+  const filteredReviews = useMemo(() => {
+    if (ratingFilter === 'all') return reviews;
+    const target = Number(ratingFilter);
+    return reviews.filter(rv => Number(rv.rating) === target);
+  }, [reviews, ratingFilter]);
 
   // Kembalikan efek untuk memuat produk dari API
   useEffect(() => {
@@ -444,6 +451,23 @@ export default function ProductDetail() {
               </div>
             </div>
 
+            {/* Informasi Berat & Dimensi */}
+            <div style={{ marginTop: 20, background:'#fff', border:'1px solid #eee', borderRadius:12, padding: 16 }}>
+              <div style={{ fontSize: 18, fontWeight: 700, marginBottom: 8 }}>Berat & Dimensi</div>
+              <div style={{ color:'#444', lineHeight: '1.7' }}>
+                <div>Berat: {Number(product?.weight||0) > 0 ? `${Number(product.weight).toLocaleString('id-ID')} gram` : '—'}</div>
+                <div>Dimensi: {(() => {
+                  const L = Number(product?.length||0);
+                  const W = Number(product?.width||0);
+                  const H = Number(product?.height||0);
+                  if (L>0 || W>0 || H>0) {
+                    return `${L.toLocaleString('id-ID')} × ${W.toLocaleString('id-ID')} × ${H.toLocaleString('id-ID')} cm`;
+                  }
+                  return '—';
+                })()}</div>
+              </div>
+            </div>
+
             {/* Deskripsi Produk */}
             <div style={{ marginTop: 20, background:'#fff', border:'1px solid #eee', borderRadius:12, padding: 16 }}>
               <div style={{ fontSize: 18, fontWeight: 700, marginBottom: 8 }}>Deskripsi Produk</div>
@@ -461,9 +485,35 @@ export default function ProductDetail() {
                 ))}
                 <span style={{ color:'#555' }}>{reviews.length ? `${avgRating.toFixed(1)} dari 5 • ${reviews.length} ulasan` : 'Belum ada ulasan'}</span>
               </div>
-              {reviews.length > 0 ? (
+              <div style={{ display:'flex', gap:8, flexWrap:'wrap', marginBottom:12 }}>
+                {[
+                  { key:'all', label:'Semua' },
+                  { key:'1', label:'1' },
+                  { key:'2', label:'2' },
+                  { key:'3', label:'3' },
+                  { key:'4', label:'4' },
+                  { key:'5', label:'5' },
+                ].map(opt => (
+                  <button
+                    key={opt.key}
+                    onClick={() => setRatingFilter(opt.key)}
+                    className="btn"
+                    style={{
+                      padding:'6px 10px',
+                      borderRadius:8,
+                      border:'1px solid #ddd',
+                      background: ratingFilter === opt.key ? '#ffe7e7' : '#fff',
+                      color:'#c33',
+                      cursor:'pointer'
+                    }}
+                  >
+                    {opt.label === 'all' ? 'Semua rating' : `Rating ${opt.label}`}
+                  </button>
+                ))}
+              </div>
+              {filteredReviews.length > 0 ? (
                 <div style={{ display:'grid', gap:12 }}>
-                  {reviews.map((rv, idx) => (
+                  {filteredReviews.map((rv, idx) => (
                     <div key={idx} style={{ border:'1px solid #eee', borderRadius:8, padding:12 }}>
                       <div style={{ display:'flex', justifyContent:'space-between', alignItems:'center' }}>
                         <div style={{ display:'flex', alignItems:'center', gap:6 }}>

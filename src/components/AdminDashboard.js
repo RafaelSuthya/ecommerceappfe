@@ -35,6 +35,35 @@ const AdminDashboard = () => {
   const handleAddProduct = () => {
     navigate("/addkatalogproduk");
   };
+  const BarChart = ({ data, xKey, yKey, title, valueFormatter }) => {
+    const W = 800; const H = 220; const m = 36; const plotW = W - m*2; const plotH = H - m*2;
+    const arr = Array.isArray(data) ? data : [];
+    const maxY = Math.max(1, ...arr.map(d => Number(d?.[yKey] || 0)));
+    const bw = arr.length > 0 ? Math.max(6, Math.floor(plotW / arr.length) - 6) : 0;
+    const bars = arr.map((d, i) => {
+      const x = m + i * (bw + 6);
+      const val = Number(d?.[yKey] || 0);
+      const h = Math.round((val / maxY) * plotH);
+      const y = H - m - h;
+      const label = String(d?.[xKey] || '').slice(0, 10);
+      return { x, y, h, label, val };
+    });
+    return (
+      <div style={{ background:'#fff', border:'1px solid #eee', borderRadius:10, padding:12 }}>
+        <div style={{ fontWeight:700, color:'#c33', marginBottom:8 }}>{title}</div>
+        <svg viewBox={`0 0 ${W} ${H}`} width="100%" height="220">
+          <rect x={m} y={m} width={plotW} height={plotH} fill="#fff" stroke="#eee" />
+          {bars.map((b, i) => (
+            <rect key={i} x={b.x} y={b.y} width={bw} height={b.h} fill="#e52b2b" />
+          ))}
+          {bars.map((b, i) => (
+            <text key={'lbl'+i} x={b.x + bw/2} y={H - m + 14} fontSize="10" textAnchor="middle" fill="#666">{b.label}</text>
+          ))}
+          <text x={m} y={18} fontSize="12" fill="#666">Max: {valueFormatter ? valueFormatter(maxY) : maxY}</text>
+        </svg>
+      </div>
+    );
+  };
   
   return (
     <div className="admin-dashboard-wrapper" style={{ display: 'flex', minHeight: '100vh' }}>
@@ -84,6 +113,12 @@ const AdminDashboard = () => {
             onClick={() => navigate('/admin/diskon')}
           >
             <span style={{ marginRight: '10px' }}>💰</span> Diskon
+          </li>
+          <li 
+            style={{ padding: '10px 20px', marginBottom: '5px', cursor: 'pointer' }}
+            onClick={() => navigate('/admin/laporan')}
+          >
+            <span style={{ marginRight: '10px' }}>📑</span> Laporan
           </li>
           {/* Hapus menu Refund karena sama dengan Pengembalian */}
           
@@ -180,46 +215,58 @@ const AdminDashboard = () => {
                 ) : error ? (
                   <div style={{ color:'#c33' }}>{error}</div>
                 ) : detailTab === 'daily' ? (
-                  <div style={{ overflowX:'auto' }}>
-                    <table style={{ width:'100%', borderCollapse:'collapse' }}>
-                      <thead>
-                        <tr>
-                          <th style={{ textAlign:'left', padding:10, borderBottom:'1px solid #eee' }}>Tanggal</th>
-                          <th style={{ textAlign:'left', padding:10, borderBottom:'1px solid #eee' }}>Jumlah Pesanan</th>
-                          <th style={{ textAlign:'left', padding:10, borderBottom:'1px solid #eee' }}>Penghasilan</th>
-                        </tr>
-                      </thead>
-                      <tbody>
-                        {(stats?.daily || []).map((row) => (
-                          <tr key={`d-${row.date}`}>
-                            <td style={{ padding:10, borderBottom:'1px solid #f5f5f5' }}>{row.date}</td>
-                            <td style={{ padding:10, borderBottom:'1px solid #f5f5f5' }}>{row.orders_count}</td>
-                            <td style={{ padding:10, borderBottom:'1px solid #f5f5f5' }}>Rp {Intl.NumberFormat('id-ID').format(Math.round(row.revenue || 0))}</td>
+                  <div style={{ display:'grid', gap:12 }}>
+                    <div style={{ display:'grid', gridTemplateColumns:'1fr 1fr', gap:12 }}>
+                      <BarChart data={stats?.daily || []} xKey={'date'} yKey={'orders_count'} title={'Grafik Pesanan per Hari'} valueFormatter={(v)=>String(v)} />
+                      <BarChart data={stats?.daily || []} xKey={'date'} yKey={'revenue'} title={'Grafik Penghasilan per Hari'} valueFormatter={(v)=>'Rp '+Intl.NumberFormat('id-ID').format(Math.round(v||0))} />
+                    </div>
+                    <div style={{ overflowX:'auto' }}>
+                      <table style={{ width:'100%', borderCollapse:'collapse' }}>
+                        <thead>
+                          <tr>
+                            <th style={{ textAlign:'left', padding:10, borderBottom:'1px solid #eee' }}>Tanggal</th>
+                            <th style={{ textAlign:'left', padding:10, borderBottom:'1px solid #eee' }}>Jumlah Pesanan</th>
+                            <th style={{ textAlign:'left', padding:10, borderBottom:'1px solid #eee' }}>Penghasilan</th>
                           </tr>
-                        ))}
-                      </tbody>
-                    </table>
+                        </thead>
+                        <tbody>
+                          {(stats?.daily || []).map((row) => (
+                            <tr key={`d-${row.date}`}>
+                              <td style={{ padding:10, borderBottom:'1px solid #f5f5f5' }}>{row.date}</td>
+                              <td style={{ padding:10, borderBottom:'1px solid #f5f5f5' }}>{row.orders_count}</td>
+                              <td style={{ padding:10, borderBottom:'1px solid #f5f5f5' }}>Rp {Intl.NumberFormat('id-ID').format(Math.round(row.revenue || 0))}</td>
+                            </tr>
+                          ))}
+                        </tbody>
+                      </table>
+                    </div>
                   </div>
                 ) : (
-                  <div style={{ overflowX:'auto' }}>
-                    <table style={{ width:'100%', borderCollapse:'collapse' }}>
-                      <thead>
-                        <tr>
-                          <th style={{ textAlign:'left', padding:10, borderBottom:'1px solid #eee' }}>Bulan</th>
-                          <th style={{ textAlign:'left', padding:10, borderBottom:'1px solid #eee' }}>Jumlah Pesanan</th>
-                          <th style={{ textAlign:'left', padding:10, borderBottom:'1px solid #eee' }}>Penghasilan</th>
-                        </tr>
-                      </thead>
-                      <tbody>
-                        {(stats?.monthly || []).map((row) => (
-                          <tr key={`m-${row.month}`}>
-                            <td style={{ padding:10, borderBottom:'1px solid #f5f5f5' }}>{row.month}</td>
-                            <td style={{ padding:10, borderBottom:'1px solid #f5f5f5' }}>{row.orders_count}</td>
-                            <td style={{ padding:10, borderBottom:'1px solid #f5f5f5' }}>Rp {Intl.NumberFormat('id-ID').format(Math.round(row.revenue || 0))}</td>
+                  <div style={{ display:'grid', gap:12 }}>
+                    <div style={{ display:'grid', gridTemplateColumns:'1fr 1fr', gap:12 }}>
+                      <BarChart data={stats?.monthly || []} xKey={'month'} yKey={'orders_count'} title={'Grafik Pesanan per Bulan'} valueFormatter={(v)=>String(v)} />
+                      <BarChart data={stats?.monthly || []} xKey={'month'} yKey={'revenue'} title={'Grafik Penghasilan per Bulan'} valueFormatter={(v)=>'Rp '+Intl.NumberFormat('id-ID').format(Math.round(v||0))} />
+                    </div>
+                    <div style={{ overflowX:'auto' }}>
+                      <table style={{ width:'100%', borderCollapse:'collapse' }}>
+                        <thead>
+                          <tr>
+                            <th style={{ textAlign:'left', padding:10, borderBottom:'1px solid #eee' }}>Bulan</th>
+                            <th style={{ textAlign:'left', padding:10, borderBottom:'1px solid #eee' }}>Jumlah Pesanan</th>
+                            <th style={{ textAlign:'left', padding:10, borderBottom:'1px solid #eee' }}>Penghasilan</th>
                           </tr>
-                        ))}
-                      </tbody>
-                    </table>
+                        </thead>
+                        <tbody>
+                          {(stats?.monthly || []).map((row) => (
+                            <tr key={`m-${row.month}`}>
+                              <td style={{ padding:10, borderBottom:'1px solid #f5f5f5' }}>{row.month}</td>
+                              <td style={{ padding:10, borderBottom:'1px solid #f5f5f5' }}>{row.orders_count}</td>
+                              <td style={{ padding:10, borderBottom:'1px solid #f5f5f5' }}>Rp {Intl.NumberFormat('id-ID').format(Math.round(row.revenue || 0))}</td>
+                            </tr>
+                          ))}
+                        </tbody>
+                      </table>
+                    </div>
                   </div>
                 )}
               </div>

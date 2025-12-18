@@ -199,6 +199,7 @@ export default function UserHome() {
           <div style={{ marginTop: '24px' }}>
             <h3>Pesanan</h3>
             <div style={{ cursor: 'pointer' }} onClick={() => navigate('/pesanan')}>🧾 Pesanan</div>
+            <div style={{ cursor: 'pointer', marginTop: 6 }} onClick={() => navigate('/notifikasi')}>🔔 Notifikasi</div>
           </div>
           <div style={{ marginTop: '24px' }}>
             <h3>Social Media</h3>

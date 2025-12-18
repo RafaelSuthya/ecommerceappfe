@@ -87,6 +87,9 @@ const UserOrdersPage = () => {
   const [productImages, setProductImages] = useState({});
   const [showReceipt, setShowReceipt] = useState(false);
   const [receiptOrder, setReceiptOrder] = useState(null);
+  const [searchQuery, setSearchQuery] = useState('');
+  const [statusFilter, setStatusFilter] = useState('Semua');
+  const statusOptions = ['Semua','Belum Bayar','Diproses','Dikirim','Sampai','Selesai','Dibatalkan','Mengajukan Refund','Refund Disetujui','Refund Ditolak'];
 
   useEffect(() => {
     const fetchOrders = async () => {
@@ -150,9 +153,28 @@ const UserOrdersPage = () => {
       if (!map.has(key)) map.set(key, { buyer_name: o.buyer_name, buyer_phone: o.buyer_phone, buyer_address: o.buyer_address, orders: [] });
       map.get(key).orders.push(o);
     });
-    // Hapus grup contoh 'Tester'
-    return Array.from(map.values()).filter(grp => !(/tester/i.test(grp.buyer_name || '')));
-  }, [orders]);
+    const q = (searchQuery || '').trim().toLowerCase();
+    const matchText = (s) => String(s || '').toLowerCase().includes(q);
+    const matchesFilter = (o) => {
+      if (!statusFilter || statusFilter === 'Semua') return true;
+      const base = displayStatus(o);
+      const r = refundStatusLabel(o);
+      if (statusFilter === 'Dibatalkan') return base === 'Dibatalkan oleh admin' || base === 'Pembatalan disetujui';
+      if (r && r.toLowerCase() === statusFilter.toLowerCase()) return true;
+      return base === statusFilter;
+    };
+    let groups = Array.from(map.values()).filter(grp => !(/tester/i.test(grp.buyer_name || '')));
+    return groups
+      .map(grp => {
+        const buyerMatch = q ? matchText(grp.buyer_name) : false;
+        const bySearch = q
+          ? (buyerMatch ? grp.orders : grp.orders.filter(o => String(o.id || '').toLowerCase().includes(q) || String(o.order_code || '').toLowerCase().includes(q) || ('kurin' + String(o.id||'').padStart(4,'0')).includes(q) || getOrderItems(o).some(it => matchText(it.product_name))))
+          : grp.orders;
+        const byStatus = bySearch.filter(matchesFilter);
+        return { ...grp, orders: byStatus };
+      })
+      .filter(grp => grp.orders.length > 0);
+  }, [orders, searchQuery, statusFilter]);
 
   const getItemImage = (it) => {
     const img = (it.product_image || '').trim();
@@ -306,8 +328,8 @@ const UserOrdersPage = () => {
 
       <div className='topbar'>
         <img src='/kurin.png' alt='Kurin' style={{ height: 54 }} />
-        <div className='nav'>
-          <a href='/home'>Home</a>
+            <div className='nav'>
+              <a href='/home'>Home</a>
           <a href='/company-profile'>About Us</a>
           <a href='/terms'>Syarat & Ketentuan</a>
           <a href='/contact'>Contact</a>
@@ -319,6 +341,34 @@ const UserOrdersPage = () => {
         <div className='title'>Pesanan Saya</div>
         <div className='note'>Menampilkan pesanan milik akun ini.</div>
 
+        <div className='card' style={{ marginBottom: 12 }}>
+          <input
+            type='text'
+            value={searchQuery}
+            onChange={(e) => setSearchQuery(e.target.value)}
+            placeholder='Cari berdasarkan ID pesanan, nama pembeli, atau nama produk'
+            style={{ width:'100%', padding:'10px 12px', border:'1px solid #ddd', borderRadius:6 }}
+          />
+        </div>
+
+        <div style={{ display:'flex', gap:8, flexWrap:'wrap', marginBottom:12 }}>
+          {statusOptions.map(lbl => (
+            <button
+              key={lbl}
+              onClick={() => setStatusFilter(lbl)}
+              style={{
+                background: statusFilter===lbl ? '#e52b2b' : '#fff',
+                color: statusFilter===lbl ? '#fff' : '#c33',
+                border: '1px solid #e52b2b',
+                borderRadius: 6,
+                padding: '8px 12px',
+                cursor: 'pointer',
+                fontWeight: 600
+              }}
+            >{lbl}</button>
+          ))}
+        </div>
+
         {loading && (
           <div className='card'>Memuat pesanan...</div>
         )}
@@ -328,7 +378,7 @@ const UserOrdersPage = () => {
 
         {!loading && !error && filteredGroups.length === 0 && (
           <div className='card'>
-            <div style={{ color: '#555' }}>Belum ada pesanan untuk ditampilkan. Pastikan Anda memproses pesanan di halaman Checkout lalu kembali ke sini.</div>
+            <div style={{ color: '#555' }}>{(statusFilter !== 'Semua' || (searchQuery||'').trim()) ? 'Tidak ada' : 'Belum ada pesanan untuk ditampilkan. Pastikan Anda memproses pesanan di halaman Checkout lalu kembali ke sini.'}</div>
             <div style={{ marginTop: 12 }}>
               <button onClick={() => navigate('/home')} style={{ background: '#c33', color: '#fff', border: 'none', borderRadius: 6, padding: '10px 16px', cursor: 'pointer' }}>Kembali ke Home</button>
             </div>
@@ -459,7 +509,7 @@ const UserOrdersPage = () => {
             <div style={{ display:'flex', alignItems:'center', gap:12, padding:'12px 16px', borderBottom:'1px solid #eee' }}>
               <img src='/kurin.png' alt='KURIN' style={{ height:42 }} />
               <div style={{ fontWeight:800, color:'#c33', fontSize:18 }}>Struk Pembelian</div>
-              <div style={{ marginLeft:'auto', color:'#999' }}>Order #{receiptOrder?.id || '-'}</div>
+              <div style={{ marginLeft:'auto', color:'#999' }}>Order #{(receiptOrder?.order_code || ('KURIN' + String(receiptOrder?.id||'').padStart(4,'0')) || '-')}</div>
             </div>
             <div style={{ padding:'12px 16px' }}>
               <div style={{ marginBottom:8, color:'#444' }}>

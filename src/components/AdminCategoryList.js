@@ -37,11 +37,9 @@ const AdminCategoryList = () => {
         const data = await getCategories();
         let list = normalizeCategories(data);
 
-        // Seed kategori default jika sebagian belum ada
-        const existing = new Set(list.map(c => (c.name || '').trim().toLowerCase()));
-        const toCreate = DEFAULT_CATEGORIES.filter(n => !existing.has(n.toLowerCase()));
-        if (toCreate.length) {
-          for (const name of toCreate) {
+        // Seed kategori default hanya bila tabel benar-benar kosong
+        if (list.length === 0) {
+          for (const name of DEFAULT_CATEGORIES) {
             try { await addCategory({ name }); } catch (_) {}
           }
           const reData = await getCategories();

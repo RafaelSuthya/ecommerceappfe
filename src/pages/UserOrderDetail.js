@@ -225,6 +225,7 @@ export default function UserOrderDetail() {
             <div style={{ marginBottom:12 }}>
               <div style={{ fontWeight:700, color:'#c33' }}>{orderData.buyer_name} • {orderData.buyer_phone}</div>
               <div style={{ color:'#555' }}>{orderData.buyer_address}</div>
+              <div style={{ marginTop:6, background:'#fff', border:'1px solid #eee', borderRadius:8, padding:'8px 12px', display:'inline-block', color:'#c33', fontWeight:700 }}>ID Pesanan: #{orderData.order_code || ('KURIN' + String(orderData.id||'').padStart(4,'0'))}</div>
             </div>
 
             <div style={{ background:'#e52b2b', color:'#fff', borderRadius:'10px', overflow:'hidden' }}>

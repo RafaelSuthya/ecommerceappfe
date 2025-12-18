@@ -19,7 +19,7 @@ export default function CheckoutStaticPage() {
 
   const [items, setItems] = useState([]);
   const [shipping, setShipping] = useState('jne_next_day'); // jne_reguler | jne_next_day | jne_cargo
-  const [recipient, setRecipient] = useState({ name: '', address: '', phone: '' });
+  const [recipient, setRecipient] = useState({ name: '', address: '', phone: '', email: '' });
   // suggestion alamat dari profile
   const [addressSuggestions, setAddressSuggestions] = useState([]);
   useEffect(() => {
@@ -424,6 +424,10 @@ export default function CheckoutStaticPage() {
               <div className="label">No. Telp</div>
               <input className="input" placeholder="08123456789" value={recipient.phone} onChange={e => setRecipient(prev => ({ ...prev, phone: e.target.value }))} />
             </div>
+            <div>
+              <div className="label">Email</div>
+              <input className="input" placeholder="email@contoh.com" value={recipient.email} onChange={e => setRecipient(prev => ({ ...prev, email: e.target.value }))} />
+            </div>
             <div style={{ gridColumn: '1 / span 2' }}>
                <div className="label" style={{ display:'flex', alignItems:'center', justifyContent:'space-between', gap:8, flexWrap:'wrap' }}>
                  <span>Alamat Pembeli</span>
@@ -478,7 +482,7 @@ export default function CheckoutStaticPage() {
 
         <div className="processbar">
           <button className="process" onClick={async () => {
-            if (!recipient.name || !recipient.address || !recipient.phone) { alert('Lengkapi data penerima terlebih dahulu.'); return; }
+            if (!recipient.name || !recipient.address || !recipient.phone || !recipient.email) { alert('Lengkapi data penerima terlebih dahulu.'); return; }
             if (items.length === 0) { alert('Tidak ada item diproses.'); return; }
             try {
               const payload = {
@@ -517,8 +521,9 @@ export default function CheckoutStaticPage() {
               try {
                 localStorage.setItem('last_buyer_phone', recipient.phone);
                 localStorage.setItem('last_buyer_name', recipient.name);
+                localStorage.setItem('last_buyer_email', recipient.email);
               } catch (e) {}
-              setOrderId(json.order_id || null);
+              setOrderId('#' + (json.order_code || ('KURIN' + String(json.order_id||'').padStart(4,'0'))));
               setShowSuccess(true);
             } catch (err) {
               alert(err?.message || 'Terjadi kesalahan saat memproses pesanan.');

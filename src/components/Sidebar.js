@@ -60,6 +60,12 @@ const Sidebar = () => {
         >
           <span style={{ marginRight: '10px' }}>💰</span> Diskon
         </li>
+        <li 
+          style={{ padding: '10px 20px', marginBottom: '5px', cursor: 'pointer' }}
+          onClick={() => navigate('/admin/laporan')}
+        >
+          <span style={{ marginRight: '10px' }}>📑</span> Laporan
+        </li>
       </ul>
       
       <div style={{ position: 'absolute', bottom: '20px', width: '180px', padding: '0 20px' }}>
